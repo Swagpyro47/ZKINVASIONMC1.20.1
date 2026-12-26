@@ -12,8 +12,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.8'
-      - run: gradle build --no-daemon
+      - name: Find the mod and build it
+        run: |
+          if [ -z "$(find . -name settings.gradle)" ]; then
+            find . -name '*.zip' -exec unzip -qo {} -d unpacked \;
+          fi
+          dir=$(find . -name settings.gradle -printf '%h\n' | head -n1)
+          if [ -z "$dir" ]; then
+            echo "error: the mod files are not in this repository. Files found:"
+            find . -type f -not -path './.git/*'
+            exit 1
+          fi
+          cd "$dir"
+          echo "Building in $dir"
+          gradle build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: zerok-invasion-jar
-          path: build/libs/*.jar
+          path: '**/build/libs/*.jar'
